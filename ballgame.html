@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>회전 공 팀 배틀 아레나 (Spinning Ball Team Arena)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* 흰색 배경 중심의 밝고 깔끔한 프리미엄 테마 */
+        :root {
+            --bg-color: #f8fafc;
+            --panel-bg: rgba(255, 255, 255, 0.98);
+            --border-color: #cbd5e1;
+            --text-main: #0f172a;
+            
+            /* 팀 컬러 테마 정의 */
+            --color-red: #dc2626;
+            --color-blue: #1d4ed8;
+            --color-yellow: #ca8a04; /* 밝은 배경 대비를 위한 짙은 황금빛 노란색 */
+            --color-green: #16a34a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Noto Sans KR', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+            padding: 20px;
+        }
+
+        #game-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            width: 100%;
+            max-width: 900px;
+            z-index: 10;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 32px;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            text-align: center;
+            color: #0f172a;
+        }
+
+        /* 설정 패널 */
+        #setup-panel {
+            background: var(--panel-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            width: 100%;
+            max-width: 800px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .lobby-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 14px;
+        }
+
+        .lobby-title-area {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .ball-count-controller {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ball-count-select {
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background-color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            font-size: 15px;
+            color: var(--text-main);
+            cursor: pointer;
+            outline: none;
+        }
+
+        /* 동적 공 설정 리스트 컨테이너 */
+        #balls-config-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+            gap: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+
+        /* 공 설정 개별 카드 */
+        .ball-card {
+            background: #f1f5f9;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .ball-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        .ball-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 14px;
+            border-bottom: 1px dashed #cbd5e1;
+            padding-bottom: 6px;
+        }
+
+        .ball-card-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .ball-card-row label {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: bold;
+        }
+
+        .card-select {
+            width: 100%;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            color: #0f172a;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .team-select-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .action-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        #start-btn {
+            background: #0f172a;
+            color: white;
+            border: none;
+            padding: 14px 50px;
+            font-size: 18px;
+            font-weight: 700;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transition: all 0.2s;
+            font-family: 'Orbitron', 'Noto Sans KR', sans-serif;
+            letter-spacing: 1px;
+        }
+
+        #start-btn:hover {
+            transform: translateY(-2px);
+            background: #1e293b;
+        }
+
+        .shortcut-info {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        /* 게임 보드 */
+        #game-board {
+            position: relative;
+            display: none;
+            width: 100%;
+            max-width: 604px;
+        }
+
+        canvas {
+            background: #ffffff;
+            border: 4px solid #0f172a;
+            border-radius: 12px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+            display: block;
+        }
+
+        /* 팀 스탯 대시보드 HUD */
+        #team-hud {
+            position: absolute;
+            top: -65px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+            pointer-events: none;
+        }
+
+        .team-status-badge {
+            flex: 1;
+            background: #ffffff;
+            border: 2px solid var(--border-color);
+            padding: 6px 10px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.03);
+            transition: opacity 0.3s;
+        }
+
+        .team-status-badge.team-red { border-top: 4px solid var(--color-red); }
+        .team-status-badge.team-blue { border-top: 4px solid var(--color-blue); }
+        .team-status-badge.team-yellow { border-top: 4px solid var(--color-yellow); }
+        .team-status-badge.team-green { border-top: 4px solid var(--color-green); }
+
+        .team-hud-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 900;
+        }
+
+        .team-hud-info {
+            font-size: 12px;
+            font-weight: bold;
+            color: #475569;
+        }
+
+        /* 배속 컨트롤러 UI */
+        #speed-controller {
+            position: absolute;
+            top: -110px;
+            right: 0;
+            display: flex;
+            gap: 6px;
+            background: #ffffff;
+            padding: 4px;
+            border-radius: 8px;
+            border: 2px solid var(--border-color);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.03);
+        }
+
+        .speed-btn {
+            background: #f1f5f9;
+            border: 1px solid var(--border-color);
+            padding: 3px 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: bold;
+            color: #475569;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+
+        .speed-btn.active {
+            background: #0f172a;
+            color: #ffffff;
+            border-color: #0f172a;
+        }
+
+        /* 결과 창 오버레이 */
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 20px;
+            border-radius: 12px;
+            z-index: 100;
+        }
+
+        #winner-text {
+            font-family: 'Orbitron', 'Noto Sans KR', sans-serif;
+            font-size: 34px;
+            font-weight: 900;
+            text-align: center;
+        }
+
+        #restart-btn {
+            background: #0f172a;
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            font-size: 15px;
+            font-weight: 700;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        #restart-btn:hover { background: #1e293b; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>Spin Battle Arena</h1>
+
+        <!-- 설정 패널 (팀 빌딩 로비) -->
+        <div id="setup-panel">
+            <div class="lobby-header">
+                <div class="lobby-title-area">
+                    <i class="fa-solid fa-users-gear"></i> 아레나 참가 공 설정
+                </div>
+                <div class="ball-count-controller">
+                    <label for="ball-count-select" class="shortcut-info" style="font-weight: bold;">공 개수:</label>
+                    <select id="ball-count-select" class="ball-count-select">
+                        <option value="2">2개</option>
+                        <option value="3">3개</option>
+                        <option value="4" selected>4개</option>
+                        <option value="5">5개</option>
+                        <option value="6">6개</option>
+                        <option value="7">7개</option>
+                        <option value="8">8개</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 동적으로 공 설정 카드들이 들어오는 영역 -->
+            <div id="balls-config-list"></div>
+
+            <div class="action-area">
+                <button id="start-btn">MATCH START</button>
+                <div class="shortcut-info">또는 [Spacebar] 키를 누르세요</div>
+            </div>
+        </div>
+
+        <!-- 게임 플레이 보드 -->
+        <div id="game-board">
+            <div id="speed-controller">
+                <button class="speed-btn active" onclick="setGameSpeed(1)">1X</button>
+                <button class="speed-btn" onclick="setGameSpeed(2)">2X</button>
+                <button class="speed-btn" onclick="setGameSpeed(3)">3X</button>
+            </div>
+
+            <!-- 상단 팀 상태 현황판 HUD -->
+            <div id="team-hud">
+                <div class="team-status-badge team-red" id="hud-team-red">
+                    <span class="team-hud-name" style="color: var(--color-red);">TEAM RED</span>
+                    <span class="team-hud-info" id="hud-count-red">생존: 0</span>
+                </div>
+                <div class="team-status-badge team-blue" id="hud-team-blue">
+                    <span class="team-hud-name" style="color: var(--color-blue);">TEAM BLUE</span>
+                    <span class="team-hud-info" id="hud-count-blue">생존: 0</span>
+                </div>
+                <div class="team-status-badge team-yellow" id="hud-team-yellow">
+                    <span class="team-hud-name" style="color: var(--color-yellow);">TEAM YELLOW</span>
+                    <span class="team-hud-info" id="hud-count-yellow">생존: 0</span>
+                </div>
+                <div class="team-status-badge team-green" id="hud-team-green">
+                    <span class="team-hud-name" style="color: var(--color-green);">TEAM GREEN</span>
+                    <span class="team-hud-info" id="hud-count-green">생존: 0</span>
+                </div>
+            </div>
+
+            <canvas id="arenaCanvas" width="600" height="600"></canvas>
+
+            <div id="overlay">
+                <div id="winner-text">BLUE TEAM WIN!</div>
+                <button id="restart-btn">메인화면으로</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const classDetails = {
+            warrior: {
+                name: "전사",
+                desc: "기본 공격력 5. 타격 시마다 공격력(+1)과 검 크기가 영구 증가합니다."
+            },
+            mage: {
+                name: "마법사",
+                desc: "조준 스태프로 가까운 적에게 유도성 파괴 마법탄(데미지 12)을 발사합니다."
+            },
+            shield: {
+                name: "방패",
+                desc: "기본 충돌 피해 10. 직접 공격당했을 때 피해의 50%를 그대로 역반사합니다."
+            },
+            toad: {
+                name: "두꺼비",
+                desc: "몸이 매우 큽니다. 근접한 적을 1.5초 삼킨 뒤 멀리 뱉으며 지속 독 대미지를 입힙니다."
+            }
+        };
+
+        const TEAM_COLORS = {
+            red: "var(--color-red)",
+            blue: "var(--color-blue)",
+            yellow: "var(--color-yellow)",
+            green: "var(--color-green)"
+        };
+
+        const TEAM_NAMES = {
+            red: "레드 팀 (Red)",
+            blue: "블루 팀 (Blue)",
+            yellow: "옐로우 팀 (Yellow)",
+            green: "그린 팀 (Green)"
+        };
+
+        const setupPanel = document.getElementById('setup-panel');
+        const gameBoard = document.getElementById('game-board');
+        const startBtn = document.getElementById('start-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const overlay = document.getElementById('overlay');
+        const winnerText = document.getElementById('winner-text');
+        const ballCountSelect = document.getElementById('ball-count-select');
+        const configListContainer = document.getElementById('balls-config-list');
+
+        const canvas = document.getElementById('arenaCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let gameActive = false;
+        let animationId = null;
+        let gameSpeed = 1;
+
+        let particles = [];
+        let projectiles = [];
+        let floatingTexts = [];
+        let activeBalls = [];
+
+        const ARENA_SIZE = 600;
+        const BASE_MOVE_SPEED = 4.0;
+        const INVINCIBLE_DURATION = 300; 
+
+        // 기본 시작 설정 자동 배치
+        const defaultClasses = ["warrior", "mage", "shield", "toad", "warrior", "mage", "shield", "toad"];
+        const defaultTeams = ["red", "blue", "yellow", "green", "red", "blue", "yellow", "green"];
+
+        function createLobbyConfig() {
+            const count = parseInt(ballCountSelect.value);
+            configListContainer.innerHTML = '';
+
+            for (let i = 0; i < count; i++) {
+                const card = document.createElement('div');
+                card.className = `ball-card`;
+                card.id = `ball-card-${i}`;
+
+                // 동적 팀 색상 지정을 위해 이벤트 구현 리스너 연결
+                const ballId = i + 1;
+                const initialTeam = defaultTeams[i % 4];
+                const initialClass = defaultClasses[i % 4];
+
+                card.innerHTML = `
+                    <div class="ball-card-header">
+                        <span><i class="fa-solid fa-circle-play"></i> 공 ${ballId} 설정</span>
+                        <span class="team-select-indicator" id="indicator-${i}" style="background-color: ${TEAM_COLORS[initialTeam]}"></span>
+                    </div>
+                    <div class="ball-card-row">
+                        <label>능력 (Class)</label>
+                        <select id="class-select-${i}" class="card-select">
+                            <option value="warrior" ${initialClass === 'warrior' ? 'selected' : ''}>전사 (Warrior)</option>
+                            <option value="mage" ${initialClass === 'mage' ? 'selected' : ''}>마법사 (Mage)</option>
+                            <option value="shield" ${initialClass === 'shield' ? 'selected' : ''}>방패 (Shield)</option>
+                            <option value="toad" ${initialClass === 'toad' ? 'selected' : ''}>두꺼비 (Toad)</option>
+                        </select>
+                    </div>
+                    <div class="ball-card-row">
+                        <label>팀 선택 (Team)</label>
+                        <select id="team-select-${i}" class="card-select team-dropdown" data-index="${i}">
+                            <option value="red" ${initialTeam === 'red' ? 'selected' : ''}>RED TEAM</option>
+                            <option value="blue" ${initialTeam === 'blue' ? 'selected' : ''}>BLUE TEAM</option>
+                            <option value="yellow" ${initialTeam === 'yellow' ? 'selected' : ''}>YELLOW TEAM</option>
+                            <option value="green" ${initialTeam === 'green' ? 'selected' : ''}>GREEN TEAM</option>
+                        </select>
+                    </div>
+                    <div class="ball-card-row">
+                        <label>체력 설정 (HP)</label>
+                        <select id="hp-select-${i}" class="card-select">
+                            <option value="50">50 HP</option>
+                            <option value="100" selected>100 HP (기본)</option>
+                            <option value="150">150 HP</option>
+                            <option value="200">200 HP</option>
+                            <option value="300">300 HP</option>
+                            <option value="500">500 HP</option>
+                        </select>
+                    </div>
+                `;
+                configListContainer.appendChild(card);
+            }
+
+            // 팀 선택 드롭다운 변경 리스너 달기
+            document.querySelectorAll('.team-dropdown').forEach(dropdown => {
+                dropdown.addEventListener('change', (e) => {
+                    const idx = e.target.getAttribute('data-index');
+                    const selectedTeam = e.target.value;
+                    const indicator = document.getElementById(`indicator-${idx}`);
+                    if (indicator) {
+                        indicator.style.background = TEAM_COLORS[selectedTeam];
+                    }
+                });
+            });
+        }
+
+        ballCountSelect.addEventListener('change', createLobbyConfig);
+        createLobbyConfig(); // 초기 실행
+
+        // 배속 조절기
+        function setGameSpeed(speed) {
+            gameSpeed = speed;
+            const buttons = document.querySelectorAll('.speed-btn');
+            buttons.forEach((btn, idx) => {
+                if (idx === speed - 1) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 8;
+                this.vy = (Math.random() - 0.5) * 8;
+                this.radius = Math.random() * 3 + 2;
+                this.alpha = 1;
+                this.color = color;
+            }
+            update(modifier) {
+                this.x += this.vx * modifier;
+                this.y += this.vy * modifier;
+                this.alpha -= 0.03 * modifier;
+            }
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class FloatingText {
+            constructor(x, y, text, color) {
+                this.x = x;
+                this.y = y;
+                this.vy = -1.2;
+                this.text = text;
+                this.color = color;
+                this.alpha = 1;
+            }
+            update(modifier) {
+                this.y += this.vy * modifier;
+                this.alpha -= 0.02 * modifier;
+            }
+            draw(ctx) {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.font = "bold 15px 'Orbitron', 'Noto Sans KR'";
+                ctx.textAlign = "center";
+                ctx.fillText(this.text, this.x, this.y);
+                ctx.restore();
+            }
+        }
+
+        class Projectile {
+            constructor(x, y, vx, vy, shooter, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.radius = 6;
+                this.shooter = shooter;
+                this.color = color;
+                this.damage = 12;
+            }
+            update(modifier) {
+                this.x += this.vx * modifier;
+                this.y += this.vy * modifier;
+            }
+            draw(ctx) {
+                ctx.save();
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class Ball {
+            constructor(id, x, y, team, classType, customHp = 100) {
+                this.id = id;
+                this.x = x;
+                this.y = y;
+                this.team = team;
+                this.color = TEAM_COLORS[team];
+                this.classType = classType;
+                
+                // 두꺼비는 눈에 확 띄게 매우 큼(54), 다른 클래스는 42
+                this.radius = (classType === 'toad') ? 54 : 42; 
+                this.maxHp = customHp;
+                this.hp = customHp;
+                this.angle = Math.random() * Math.PI * 2;
+                this.rotDir = Math.random() > 0.5 ? 1 : -1;
+                this.rotSpeed = 0.09;
+                
+                // 사방 랜덤 출발 벡터 설정
+                const randAngle = Math.random() * Math.PI * 2;
+                this.vx = Math.cos(randAngle) * BASE_MOVE_SPEED;
+                this.vy = Math.sin(randAngle) * BASE_MOVE_SPEED;
+
+                this.warriorHitCount = 0; 
+                this.lastShotTime = 0;    
+                this.shotInterval = 1400; 
+
+                this.isInvincible = false;
+                this.invincibleEndTime = 0;
+
+                // 두꺼비 상태 관리 변수
+                this.lastSwallowTime = 0;
+                this.swallowInterval = 4000; // 쿨타임 4초
+                this.isSwallowing = false;
+                this.swallowEndTime = 0;
+                this.isSwallowedByOther = false;
+                this.swallowedBy = null;
+
+                // 지속 독대미지 관리 변수
+                this.poisonTicks = 0;
+                this.poisonDamage = 3;
+                this.lastPoisonTickTime = 0;
+            }
+
+            getCurrentDamage() {
+                if (this.classType === 'warrior') return 5 + this.warriorHitCount;
+                else if (this.classType === 'mage') return 12;
+                else if (this.classType === 'toad') return 10;
+                else return 10;
+            }
+
+            // 가장 가까운 '다른 팀' 적을 찾는 유틸리티 함수
+            findNearestEnemy() {
+                let nearest = null;
+                let minDist = Infinity;
+                for (let other of activeBalls) {
+                    if (other === this || other.hp <= 0 || other.team === this.team || other.isSwallowedByOther) continue;
+                    const dist = Math.hypot(other.x - this.x, other.y - this.y);
+                    if (dist < minDist) {
+                        minDist = dist;
+                        nearest = other;
+                    }
+                }
+                return nearest;
+            }
+
+            update(modifier) {
+                // 누군가에게 삼켜진 상태인 경우
+                if (this.isSwallowedByOther && this.swallowedBy) {
+                    this.x = this.swallowedBy.x;
+                    this.y = this.swallowedBy.y;
+                    this.vx = 0;
+                    this.vy = 0;
+                    
+                    if (this.isInvincible && Date.now() > this.invincibleEndTime) {
+                        this.isInvincible = false;
+                    }
+                    this.handlePoison(modifier);
+                    return;
+                }
+
+                this.x += this.vx * modifier;
+                this.y += this.vy * modifier;
+                this.angle += this.rotDir * this.rotSpeed * modifier;
+
+                if (this.isInvincible && Date.now() > this.invincibleEndTime) {
+                    this.isInvincible = false;
+                }
+
+                // 독 데미지 정산
+                this.handlePoison(modifier);
+
+                // 벽 충돌 (튕길 때마다 스핀 반향 전환)
+                let bounced = false;
+                if (this.x - this.radius <= 0) { this.x = this.radius; this.vx = -this.vx; bounced = true; }
+                if (this.x + this.radius >= ARENA_SIZE) { this.x = ARENA_SIZE - this.radius; this.vx = -this.vx; bounced = true; }
+                if (this.y - this.radius <= 0) { this.y = this.radius; this.vy = -this.vy; bounced = true; }
+                if (this.y + this.radius >= ARENA_SIZE) { this.y = ARENA_SIZE - this.radius; this.vy = -this.vy; bounced = true; }
+
+                if (bounced) {
+                    this.rotDir *= -1;
+                    createBounceParticles(this.x, this.y, this.color);
+                }
+
+                // 속도 크기 유지
+                const currentSpeed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                if (Math.abs(currentSpeed - BASE_MOVE_SPEED) > 0.1) {
+                    this.vx = (this.vx / currentSpeed) * BASE_MOVE_SPEED;
+                    this.vy = (this.vy / currentSpeed) * BASE_MOVE_SPEED;
+                }
+
+                // [마법사 공격 행동]
+                if (this.classType === 'mage') {
+                    const now = Date.now();
+                    if (now - this.lastShotTime > (this.shotInterval / modifier)) {
+                        const enemy = this.findNearestEnemy();
+                        if (enemy) {
+                            this.shootMageProjectile(enemy);
+                            this.lastShotTime = now;
+                        }
+                    }
+                }
+
+                // [두꺼비 삼키기 감지]
+                if (this.classType === 'toad' && !this.isSwallowing) {
+                    const enemy = this.findNearestEnemy();
+                    if (enemy) {
+                        const dx = enemy.x - this.x;
+                        const dy = enemy.y - this.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        const triggerDist = this.radius + enemy.radius + 15;
+                        const now = Date.now();
+
+                        if (dist < triggerDist && now - this.lastSwallowTime > (this.swallowInterval / modifier) && !enemy.isInvincible) {
+                            this.swallow(enemy);
+                        }
+                    }
+                }
+
+                // 삼키기 상태 유지 시간 확인
+                if (this.isSwallowing) {
+                    if (Date.now() > this.swallowEndTime) {
+                        // 뱉어낼 적 찾기 (삼켜진 상태 타겟팅 추적)
+                        const swallowedOpponent = activeBalls.find(b => b.isSwallowedByOther && b.swallowedBy === this);
+                        if (swallowedOpponent) {
+                            this.spitOut(swallowedOpponent);
+                        } else {
+                            this.isSwallowing = false;
+                        }
+                    }
+                }
+            }
+
+            handlePoison(modifier) {
+                if (this.poisonTicks > 0) {
+                    const now = Date.now();
+                    if (now - this.lastPoisonTickTime > (1000 / modifier)) {
+                        this.takeDamage(this.poisonDamage, null, true);
+                        this.poisonTicks--;
+                        this.lastPoisonTickTime = now;
+                        floatingTexts.push(new FloatingText(this.x, this.y - 50, "독!", "#16a34a"));
+                    }
+                }
+            }
+
+            swallow(opponent) {
+                this.isSwallowing = true;
+                this.swallowEndTime = Date.now() + (1500 / gameSpeed); // 1.5초
+                this.lastSwallowTime = Date.now();
+
+                opponent.isSwallowedByOther = true;
+                opponent.swallowedBy = this;
+                opponent.isInvincible = true; 
+                floatingTexts.push(new FloatingText(this.x, this.y - 50, "꿀꺽!", "#16a34a"));
+            }
+
+            spitOut(opponent) {
+                this.isSwallowing = false;
+                opponent.isSwallowedByOther = false;
+                opponent.swallowedBy = null;
+                opponent.isInvincible = false;
+
+                // 완전 임의의 방향으로 강력 넉백
+                const spitAngle = Math.random() * Math.PI * 2;
+                const spitPower = 11.0;
+                opponent.vx = Math.cos(spitAngle) * spitPower;
+                opponent.vy = Math.sin(spitAngle) * spitPower;
+
+                // 피해 정산
+                opponent.takeDamage(10, this);
+
+                // 지속 독 가동
+                opponent.poisonTicks = 5;
+                opponent.poisonDamage = 4;
+                opponent.lastPoisonTickTime = Date.now();
+
+                floatingTexts.push(new FloatingText(opponent.x, opponent.y - 50, "퉤!", "#dc2626"));
+            }
+
+            takeDamage(amount, attacker, isReflected = false) {
+                if (this.hp <= 0) return;
+                if (this.isInvincible && !isReflected) return;
+
+                // [방패 아군 반사 금지] 적군 공격일 때만 피해 반사 적용
+                if (this.classType === 'shield' && attacker && !isReflected && attacker.team !== this.team) {
+                    const reflectDmg = Math.round(amount * 0.5);
+                    attacker.takeDamage(reflectDmg, this, true);
+                    floatingTexts.push(new FloatingText(this.x, this.y - 25, "반사!", "#ca8a04"));
+                }
+
+                this.hp -= Math.round(amount);
+                if (this.hp < 0) this.hp = 0;
+
+                if (!isReflected) {
+                    this.isInvincible = true;
+                    this.invincibleEndTime = Date.now() + (INVINCIBLE_DURATION / gameSpeed);
+                }
+
+                const popupColor = isReflected ? (this.poisonTicks > 0 && amount === 4 ? "#16a34a" : "#ca8a04") : this.color;
+                floatingTexts.push(new FloatingText(this.x, this.y - 60, `-${Math.round(amount)}`, popupColor));
+
+                for (let i = 0; i < 8; i++) {
+                    particles.push(new Particle(this.x, this.y, this.color));
+                }
+
+                updateHUD();
+
+                if (this.hp <= 0) {
+                    // 터지는 대형 폭발 이펙트
+                    for (let i = 0; i < 24; i++) {
+                        particles.push(new Particle(this.x, this.y, i % 2 === 0 ? this.color : "#64748b"));
+                    }
+                    // 사망 처리 - 목록에서 제외되지 않고 hp만 0으로 둠 (충돌 등 연산 스킵)
+                    const index = activeBalls.indexOf(this);
+                    if (index > -1) {
+                        activeBalls.splice(index, 1);
+                    }
+                    
+                    // 삼킨 상태 도중 사망한 경우 적 릴리즈
+                    const swallowed = activeBalls.find(b => b.isSwallowedByOther && b.swallowedBy === this);
+                    if (swallowed) {
+                        swallowed.isSwallowedByOther = false;
+                        swallowed.swallowedBy = null;
+                        swallowed.isInvincible = false;
+                        swallowed.vx = (Math.random() - 0.5) * BASE_MOVE_SPEED;
+                        swallowed.vy = (Math.random() - 0.5) * BASE_MOVE_SPEED;
+                    }
+
+                    checkMatchEnd();
+                }
+            }
+
+            shootMageProjectile(target) {
+                if (!target || target.hp <= 0) return;
+                const dx = target.x - this.x;
+                const dy = target.y - this.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist > 0) {
+                    const speed = 7.5;
+                    const vx = (dx / dist) * speed;
+                    const vy = (dy / dist) * speed;
+                    projectiles.push(new Projectile(this.x, this.y, vx, vy, this, "#dc2626")); // 유도 화살 빨간색
+                    floatingTexts.push(new FloatingText(this.x, this.y - 25, "FIRE!", "#dc2626"));
+                }
+            }
+
+            draw(ctx) {
+                if (this.isSwallowedByOther) return;
+
+                if (this.isInvincible && Math.floor(Date.now() / 50) % 2 === 0) {
+                    return; 
+                }
+
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+
+                // [클래스별 외형 무기 연출]
+                if (this.classType === 'warrior') {
+                    const swordLen = 55 + this.warriorHitCount * 1.5; 
+                    ctx.fillStyle = "#64748b";
+                    ctx.fillRect(-7, -46, 14, 10);
+                    ctx.fillStyle = "#e2e8f0";
+                    ctx.strokeStyle = this.color;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.moveTo(-6, -46);
+                    ctx.lineTo(0, -46 - swordLen);
+                    ctx.lineTo(6, -46);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                } 
+                else if (this.classType === 'mage') {
+                    ctx.fillStyle = "#78350f"; 
+                    ctx.fillRect(-4, -60, 8, 25);
+                    ctx.fillStyle = "#dc2626"; 
+                    ctx.beginPath();
+                    ctx.arc(0, -64, 10, 0, Math.PI * 2);
+                    ctx.fill();
+                } 
+                else if (this.classType === 'shield') {
+                    ctx.strokeStyle = this.color;
+                    ctx.fillStyle = "rgba(241, 245, 249, 0.9)";
+                    ctx.lineWidth = 5;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, this.radius + 14, -Math.PI / 3, Math.PI / 3);
+                    ctx.stroke();
+
+                    ctx.fillStyle = this.color;
+                    for (let a = -Math.PI / 4; a <= Math.PI / 4; a += Math.PI / 4) {
+                        ctx.save();
+                        ctx.rotate(a);
+                        ctx.beginPath();
+                        ctx.moveTo(this.radius + 12, -6);
+                        ctx.lineTo(this.radius + 26, 0);
+                        ctx.lineTo(this.radius + 12, 6);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+                else if (this.classType === 'toad') {
+                    // 두꺼비 전용 울음 주머니
+                    ctx.save();
+                    ctx.fillStyle = "rgba(22, 163, 74, 0.4)";
+                    ctx.strokeStyle = "#16a34a";
+                    ctx.lineWidth = 3;
+                    const vocalSackRadius = this.isSwallowing ? 28 : 14;
+                    ctx.beginPath();
+                    ctx.arc(0, 26, vocalSackRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // 몸 등딱지 돌기
+                    ctx.fillStyle = "rgba(0,0,0,0.1)";
+                    ctx.beginPath();
+                    ctx.arc(-14, 12, 6, 0, Math.PI * 2);
+                    ctx.arc(14, 15, 5, 0, Math.PI * 2);
+                    ctx.arc(0, -10, 7, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // 큰 두꺼비 눈
+                    ctx.fillStyle = "#ffffff";
+                    ctx.beginPath();
+                    ctx.arc(-18, -24, 9, 0, Math.PI * 2);
+                    ctx.arc(18, -24, 9, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = "#0f172a";
+                    ctx.beginPath();
+                    ctx.arc(-18, -24, 4, 0, Math.PI * 2);
+                    ctx.arc(18, -24, 4, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // 삼키는 뱃속 굴절 묘사
+                    if (this.isSwallowing) {
+                        const swallowedOpponent = activeBalls.find(b => b.isSwallowedByOther && b.swallowedBy === this);
+                        if (swallowedOpponent) {
+                            ctx.save();
+                            ctx.fillStyle = swallowedOpponent.color;
+                            ctx.globalAlpha = 0.55;
+                            ctx.beginPath();
+                            ctx.arc(0, 0, swallowedOpponent.radius * 0.45, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.restore();
+                        }
+                    }
+                }
+                ctx.restore();
+
+                // 메인 구체 그리기 (외곽선 두껍게)
+                ctx.save();
+                ctx.fillStyle = "#ffffff";
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // 가스 독 효과 오버레이
+                if (this.poisonTicks > 0) {
+                    ctx.save();
+                    ctx.fillStyle = "rgba(22, 163, 74, 0.2)";
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                // 회전 지시점 바늘
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(0, -this.radius + 12, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // 볼 안쪽에 체력 상태 숫자 표기
+                ctx.save();
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.fillStyle = "#0f172a";
+                ctx.font = "bold 18px 'Orbitron', sans-serif";
+                ctx.fillText(Math.round(this.hp), this.x, this.y - 4);
+                
+                // 공 넘버링 식별자
+                ctx.fillStyle = "#64748b";
+                ctx.font = "bold 10px 'Orbitron', sans-serif";
+                ctx.fillText(`P${this.id}`, this.x, this.y + 14);
+                ctx.restore();
+
+                // [온-캔버스 체력 바 연출]
+                const barW = this.radius * 1.3;
+                const barH = 6;
+                const barX = this.x - barW / 2;
+                const barY = this.y - this.radius - 12;
+
+                ctx.save();
+                ctx.fillStyle = "#e2e8f0";
+                ctx.beginPath();
+                ctx.roundRect(barX, barY, barW, barH, 3);
+                ctx.fill();
+
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.roundRect(barX, barY, barW * (this.hp / this.maxHp), barH, 3);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function createBounceParticles(x, y, color) {
+            for (let i = 0; i < 5; i++) {
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        function handleBallCollisions() {
+            if (activeBalls.length < 2) return;
+
+            for (let i = 0; i < activeBalls.length; i++) {
+                for (let j = i + 1; j < activeBalls.length; j++) {
+                    const b1 = activeBalls[i];
+                    const b2 = activeBalls[j];
+
+                    if (b1.isSwallowedByOther || b2.isSwallowedByOther) continue;
+
+                    const dx = b2.x - b1.x;
+                    const dy = b2.y - b1.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    const minDist = b1.radius + b2.radius;
+
+                    if (distance < minDist) {
+                        // 겹침 해결
+                        const overlap = minDist - distance;
+                        const nx = dx / distance;
+                        const ny = dy / distance;
+
+                        b1.x -= nx * (overlap / 2);
+                        b1.y -= ny * (overlap / 2);
+                        b2.x += nx * (overlap / 2);
+                        b2.y += ny * (overlap / 2);
+
+                        // 탄성 반사 연산
+                        const kx = b1.vx - b2.vx;
+                        const ky = b1.vy - b2.vy;
+                        const p = 2 * (nx * kx + ny * ky) / 2;
+
+                        b1.vx -= p * nx;
+                        b1.vy -= p * ny;
+                        b2.vx += p * nx;
+                        b2.vy += p * ny;
+
+                        // [아군 판정 필터] 소속 팀이 다를 때만 상호 타격 피해 입힘
+                        if (b1.team !== b2.team) {
+                            let b1Damage = b1.getCurrentDamage();
+                            let b2Damage = b2.getCurrentDamage();
+
+                            if (!b2.isInvincible && b1.classType === 'warrior') b1.warriorHitCount++;
+                            if (!b1.isInvincible && b2.classType === 'warrior') b2.warriorHitCount++;
+
+                            b2.takeDamage(b1Damage, b1);
+                            b1.takeDamage(b2Damage, b2);
+                        }
+
+                        for (let k = 0; k < 8; k++) {
+                            particles.push(new Particle((b1.x + b2.x)/2, (b1.y + b2.y)/2, "#475569"));
+                        }
+                    }
+                }
+            }
+
+            // 검 타격 범위 판정
+            for (let b of activeBalls) {
+                if (b.classType === 'warrior') {
+                    for (let target of activeBalls) {
+                        if (b === target || b.team === target.team || target.hp <= 0 || target.isInvincible || target.isSwallowedByOther) continue;
+                        checkWeaponHit(b, target);
+                    }
+                }
+            }
+        }
+
+        function checkWeaponHit(attacker, defender) {
+            const swordLen = 55 + attacker.warriorHitCount * 1.5;
+            const swordX = attacker.x + Math.cos(attacker.angle - Math.PI / 2) * (attacker.radius + swordLen);
+            const swordY = attacker.y + Math.sin(attacker.angle - Math.PI / 2) * (attacker.radius + swordLen);
+
+            const dx = defender.x - swordX;
+            const dy = defender.y - swordY;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+
+            if (dist < defender.radius) {
+                let damage = attacker.getCurrentDamage();
+                attacker.warriorHitCount++;
+
+                defender.takeDamage(damage, attacker);
+
+                for (let i = 0; i < 6; i++) {
+                    particles.push(new Particle(swordX, swordY, attacker.color));
+                }
+
+                // 가벼운 밀치기 적용
+                const nx = (defender.x - attacker.x) / Math.sqrt((defender.x - attacker.x)**2 + (defender.y - attacker.y)**2);
+                defender.vx += nx * 2;
+                defender.vy += (defender.y - attacker.y) / Math.sqrt((defender.x - attacker.x)**2 + (defender.y - attacker.y)**2) * 2;
+            }
+        }
+
+        function handleProjectiles(modifier) {
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                const proj = projectiles[i];
+                proj.update(modifier);
+
+                if (proj.x < 0 || proj.x > ARENA_SIZE || proj.y < 0 || proj.y > ARENA_SIZE) {
+                    projectiles.splice(i, 1);
+                    continue;
+                }
+
+                // 사격 대상은 '다른 팀' 공 모두 적용 가능
+                let hitTarget = null;
+                for (let target of activeBalls) {
+                    if (target.team === proj.shooter.team || target.isSwallowedByOther) continue;
+                    const dx = target.x - proj.x;
+                    const dy = target.y - proj.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < target.radius) {
+                        hitTarget = target;
+                        break;
+                    }
+                }
+
+                if (hitTarget) {
+                    if (!hitTarget.isInvincible) {
+                        hitTarget.takeDamage(proj.damage, proj.shooter);
+                    }
+                    projectiles.splice(i, 1);
+                }
+            }
+        }
+
+        // 실시간 쿨타임/정보 한줄 기입 유틸
+        function getSkillCooldownText(ball) {
+            const now = Date.now();
+            if (ball.classType === 'toad') {
+                const elapsed = now - ball.lastSwallowTime;
+                const cdLimit = ball.swallowInterval / gameSpeed;
+                if (elapsed >= cdLimit) return "SWALLOW: READY";
+                else return `SWALLOW: ${((cdLimit - elapsed) / 1000).toFixed(1)}s`;
+            } else if (ball.classType === 'mage') {
+                const elapsed = now - ball.lastShotTime;
+                const cdLimit = ball.shotInterval / gameSpeed;
+                if (elapsed >= cdLimit) return "FIRE: READY";
+                else return `FIRE: ${((cdLimit - elapsed) / 1000).toFixed(1)}s`;
+            } else if (ball.classType === 'warrior') {
+                return `SWORD: +${ball.warriorHitCount}`;
+            } else if (ball.classType === 'shield') {
+                return "REFLECT PASSIVE";
+            }
+            return "SKILL: --";
+        }
+
+        function updateHUD() {
+            // 각 팀별 생존하고 있는 공의 개수 헤아리기
+            const teamCounts = { red: 0, blue: 0, yellow: 0, green: 0 };
+            
+            for (let b of activeBalls) {
+                if (b.hp > 0) {
+                    teamCounts[b.team]++;
+                }
+            }
+
+            document.getElementById('hud-count-red').textContent = `생존: ${teamCounts.red}`;
+            document.getElementById('hud-count-blue').textContent = `생존: ${teamCounts.blue}`;
+            document.getElementById('hud-count-yellow').textContent = `생존: ${teamCounts.yellow}`;
+            document.getElementById('hud-count-green').textContent = `생존: ${teamCounts.green}`;
+
+            // 등록되지 않은 팀(생존 0개인 경우) 현황판 투명도 조절
+            ['red', 'blue', 'yellow', 'green'].forEach(t => {
+                const badge = document.getElementById(`hud-team-${t}`);
+                if (teamCounts[t] === 0) {
+                    badge.style.opacity = '0.35';
+                } else {
+                    badge.style.opacity = '1';
+                }
+            });
+        }
+
+        function checkMatchEnd() {
+            // 현재 생존해 있는 팀의 가짓수 체크
+            const survivingTeams = new Set();
+            for (let b of activeBalls) {
+                if (b.hp > 0) {
+                    survivingTeams.add(b.team);
+                }
+            }
+
+            // 모든 공이 전멸했거나 무승부인 경우
+            if (survivingTeams.size === 0) {
+                endGame("🤝 DRAW MATCH!", "#475569");
+            } 
+            // 단 한 개의 팀만 유일하게 살아남았을 경우
+            else if (survivingTeams.size === 1) {
+                const winningTeam = Array.from(survivingTeams)[0];
+                const winColor = TEAM_COLORS[winningTeam];
+                endGame(`🎉 ${TEAM_NAMES[winningTeam].split(' ')[0]} 우승!`, winColor);
+            }
+        }
+
+        // [중요 수정] 기존에 잘못 호출되던 endMatch를 완벽하게 선언된 endGame으로 통합 매핑
+        function endGame(message, color) {
+            gameActive = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+
+            winnerText.textContent = message;
+            winnerText.style.color = color;
+            overlay.style.display = 'flex';
+        }
+
+        function gameLoop() {
+            if (!gameActive) return;
+
+            // 흰색 잔상 처리
+            ctx.fillStyle = "rgba(248, 250, 252, 0.4)";
+            ctx.fillRect(0, 0, ARENA_SIZE, ARENA_SIZE);
+
+            drawArenaGrid();
+
+            // 백업배열 기반 업데이트 (도중 사망 요소 처리 안전망)
+            const ballsCopy = [...activeBalls];
+            for (let b of ballsCopy) {
+                b.update(gameSpeed);
+            }
+
+            handleBallCollisions();
+            handleProjectiles(gameSpeed);
+
+            // 입자 효과 드로우
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.update(gameSpeed);
+                p.draw(ctx);
+                if (p.alpha <= 0) particles.splice(i, 1);
+            }
+
+            // 부동 피해 텍스트 드로우
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.update(gameSpeed);
+                ft.draw(ctx);
+                if (ft.alpha <= 0) floatingTexts.splice(i, 1);
+            }
+
+            projectiles.forEach(proj => proj.draw(ctx));
+
+            // 공 렌더링
+            activeBalls.forEach(b => b.draw(ctx));
+
+            if (gameActive) {
+                animationId = requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // 두꺼비가 삼키기 로직을 업데이트할 때 사용할 최적 적군 플레이어 가상 객체
+        function opponentPlaceholderForToadLogic(ball) {
+            return ball.findNearestEnemy();
+        }
+
+        function drawArenaGrid() {
+            ctx.save();
+            ctx.strokeStyle = "rgba(148, 163, 184, 0.15)";
+            ctx.lineWidth = 1;
+            const gridSize = 40;
+            for (let x = gridSize; x < ARENA_SIZE; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, ARENA_SIZE);
+                ctx.stroke();
+            }
+            for (let y = gridSize; y < ARENA_SIZE; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(ARENA_SIZE, y);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function startMatch() {
+            if (gameActive) return;
+
+            const count = parseInt(ballCountSelect.value);
+            activeBalls = [];
+
+            // 동적으로 설정 값을 뽑아 인게임 객체(Ball) 생성 배치
+            for (let i = 0; i < count; i++) {
+                const classType = document.getElementById(`class-select-${i}`).value;
+                const team = document.getElementById(`team-select-${i}`).value;
+                const hp = parseInt(document.getElementById(`hp-select-${i}`).value);
+
+                // 생성 위치: 다인 대전을 위해 원형 궤도로 분산 정렬 배치
+                const spawnRadius = 160;
+                const angle = (i * 2 * Math.PI) / count;
+                const spawnX = ARENA_SIZE / 2 + Math.cos(angle) * spawnRadius;
+                const spawnY = ARENA_SIZE / 2 + Math.sin(angle) * spawnRadius;
+
+                // 생성 시 Ball ID는 i + 1로 식별
+                const b = new Ball(i + 1, spawnX, spawnY, team, classType, hp);
+                activeBalls.push(b);
+            }
+
+            particles = [];
+            projectiles = [];
+            floatingTexts = [];
+            setGameSpeed(1);
+            updateHUD();
+
+            setupPanel.style.display = 'none';
+            gameBoard.style.display = 'block';
+            overlay.style.display = 'none';
+
+            gameActive = true;
+            animationId = requestAnimationFrame(gameLoop);
+        }
+
+        // [중요 수정] 로비로 완전히 돌아갈 때 실행 중인 프레임워크 스크립트 상태를 완전 리셋
+        function returnToMenu() {
+            gameActive = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+            overlay.style.display = 'none';
+            gameBoard.style.display = 'none';
+            setupPanel.style.display = 'flex';
+        }
+
+        // 스페이스바 조작 지원
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                if (setupPanel.style.display !== 'none') {
+                    startMatch();
+                }
+            }
+        });
+
+        startBtn.addEventListener('click', startMatch);
+        restartBtn.addEventListener('click', returnToMenu);
+    </script>
+</body>
+</html>
